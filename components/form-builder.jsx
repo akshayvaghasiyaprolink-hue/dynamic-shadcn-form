@@ -727,7 +727,7 @@ ${field.options
   return (
     <div className="max-w-4xl mx-auto p-6 space-y-6">
       <div className="text-center">
-        <h1 className="text-3xl font-bold">Dynamic Form Builder</h1>
+        <h1 className="text-3xl font-bold">Dynamic Shadcn Form Builder</h1>
         <p className="text-muted-foreground mt-2">Create forms with shadcn/ui components</p>
       </div>
 
