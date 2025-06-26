@@ -9,11 +9,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Trash2, Plus, Code } from "lucide-react"
 import { Textarea } from "@/components/ui/textarea"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { RelationshipGuide } from "./relationship-guide"
+import { RelationshipGuide } from "@/components/relationship-guide"
 import { Checkbox } from "@/components/ui/checkbox"
+import { toast } from "sonner"
 
-
-const mongooseTypes = ["String", "Number", "Date", "Boolean", "Array", "ObjectId", "Mixed"]
+const mongooseTypes = ["String", "Number", "Date", "Boolean", "Array", "ObjectId", "Mixed", "Reference"]
 
 export default function MVCGenerator() {
   const [modelName, setModelName] = useState("")
@@ -54,11 +54,15 @@ export default function MVCGenerator() {
         enumOptions: [],
       },
     ])
+    toast.success("New field added!")
   }
 
   const removeField = (index) => {
     if (fields.length > 1) {
       setFields(fields.filter((_, i) => i !== index))
+      toast.success("Field removed!")
+    } else {
+      toast.error("At least one field is required!")
     }
   }
 
@@ -73,6 +77,9 @@ export default function MVCGenerator() {
         i === fieldIndex ? { ...field, enumOptions: [...field.enumOptions, option.trim()] } : field,
       )
       setFields(updatedFields)
+      toast.success(`Enum option "${option}" added!`)
+    } else {
+      toast.error("Enum option cannot be empty!")
     }
   }
 
@@ -81,6 +88,7 @@ export default function MVCGenerator() {
       i === fieldIndex ? { ...field, enumOptions: field.enumOptions.filter((_, j) => j !== optionIndex) } : field,
     )
     setFields(updatedFields)
+    toast.success("Enum option removed!")
   }
 
   const generateModel = () => {
@@ -96,10 +104,15 @@ export default function MVCGenerator() {
             fieldDef += `{\n      type: mongoose.Schema.Types.ObjectId,\n      ref: '${field.referenceModel}'`
           }
           if (field.required) {
-            fieldDef += `,\n      required: true`
+            if (field.isArray) {
+              fieldDef += `,\n      required: [true, 'At least 1 ${field.referenceModel.toLowerCase()} is required']`
+              fieldDef += `,\n      validate: {\n        validator: function(v) { return v && v.length > 0; },\n        message: 'At least 1 ${field.referenceModel.toLowerCase()} needed'\n      }`
+            } else {
+              fieldDef += `,\n      required: [true, '${field.name} is required']`
+            }
           }
           if (field.unique) {
-            fieldDef += `,\n      unique: true`
+            fieldDef += `,\n      unique: [true, '${field.name} must be unique']`
           }
           fieldDef += `\n    }`
           if (field.isArray) {
@@ -107,16 +120,20 @@ export default function MVCGenerator() {
           }
         } else {
           if (field.isArray) {
-            fieldDef += `[${field.type}]`
+            fieldDef += `[{\n      type: ${field.type}`
+            if (field.required) {
+              fieldDef += `,\n      required: [true, 'At least 1 ${field.name.slice(0, -1)} needed']`
+            }
+            fieldDef += `\n    }]`
           } else {
             fieldDef += `{\n      type: ${field.type}`
 
             if (field.required) {
-              fieldDef += `,\n      required: true`
+              fieldDef += `,\n      required: [true, '${field.name} is required']`
             }
 
             if (field.unique) {
-              fieldDef += `,\n      unique: true`
+              fieldDef += `,\n      unique: [true, '${field.name} must be unique']`
             }
 
             if (field.defaultValue) {
@@ -132,29 +149,29 @@ export default function MVCGenerator() {
               }
             }
 
-            // Add min/max for numbers
+            // Add min/max for numbers with custom messages
             if (field.type === "Number") {
               if (field.min) {
-                fieldDef += `,\n      min: ${field.min}`
+                fieldDef += `,\n      min: [${field.min}, '${field.name} must be at least ${field.min}']`
               }
               if (field.max) {
-                fieldDef += `,\n      max: ${field.max}`
+                fieldDef += `,\n      max: [${field.max}, '${field.name} must not exceed ${field.max}']`
               }
             }
 
-            // Add min/max length for strings
+            // Add min/max length for strings with custom messages
             if (field.type === "String") {
               if (field.min) {
-                fieldDef += `,\n      minlength: ${field.min}`
+                fieldDef += `,\n      minlength: [${field.min}, '${field.name} must be at least ${field.min} characters long']`
               }
               if (field.max) {
-                fieldDef += `,\n      maxlength: ${field.max}`
+                fieldDef += `,\n      maxlength: [${field.max}, '${field.name} must not exceed ${field.max} characters']`
               }
             }
 
-            // Add enum options
+            // Add enum options with custom message
             if (field.isEnum && field.enumOptions.length > 0) {
-              fieldDef += `,\n      enum: [${field.enumOptions.map((opt) => `'${opt}'`).join(", ")}]`
+              fieldDef += `,\n      enum: {\n        values: [${field.enumOptions.map((opt) => `'${opt}'`).join(", ")}],\n        message: '${field.name} must be one of: ${field.enumOptions.join(", ")}'\n      }`
             }
 
             fieldDef += `\n    }`
@@ -173,6 +190,16 @@ ${schemaFields}
   timestamps: true
 });
 
+// Custom error handling for unique fields
+${modelName.toLowerCase()}Schema.post('save', function(error, doc, next) {
+  if (error.name === 'MongoServerError' && error.code === 11000) {
+    const field = Object.keys(error.keyPattern)[0];
+    next(new Error(\`\${field} must be unique\`));
+  } else {
+    next(error);
+  }
+});
+
 module.exports = mongoose.model('${modelName}', ${modelName.toLowerCase()}Schema);`
   }
 
@@ -185,112 +212,126 @@ module.exports = mongoose.model('${modelName}', ${modelName.toLowerCase()}Schema
       .filter((field) => field.type === "ObjectId" && field.name.trim() !== "")
       .map((field) => field.name)
 
-    const populateString = referenceFields.length > 0 ? `.populate('${referenceFields.join("').populate('")}')` : ""
+    const populateArray = referenceFields.length > 0 ? `['${referenceFields.join("', '")}']` : "null"
+
+    // Get searchable fields (String fields)
+    const searchableFields = fields
+      .filter((field) => field.type === "String" && field.name.trim() !== "")
+      .map((field) => field.name)
+
+    const searchFieldsArray = searchableFields.length > 0 ? `['${searchableFields.join("', '")}']` : "[]"
 
     return `const ${ModelName} = require('../models/${ModelName}');
+const tryGuard = require('../utils/tryGuard');
+const paginate = require('../utils/paginate');
 
-// Get all ${modelNameLower}s
-exports.getAll${ModelName}s = async (req, res) => {
-  try {
-    const ${modelNameLower}s = await ${ModelName}.find()${populateString};
-    res.status(200).json({
-      success: true,
-      data: ${modelNameLower}s
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message
-    });
-  }
-};
+// Get all ${modelNameLower}s with pagination, search, and filters
+exports.getAll${ModelName}s = tryGuard(async (req, res) => {
+  const {
+    page = 1,
+    limit = 10,
+    search = '',
+    sortBy = 'createdAt',
+    sortOrder = 'desc',
+    ...filters
+  } = req.query;
+
+  const sort = { [sortBy]: sortOrder === 'desc' ? -1 : 1 };
+  
+  const result = await paginate({
+    model: ${ModelName},
+    page: parseInt(page),
+    limit: parseInt(limit),
+    searchFields: ${searchFieldsArray},
+    searchTerm: search,
+    filters,
+    sort,
+    populate: ${populateArray}
+  });
+
+  res.status(200).json({
+    success: true,
+    message: '${ModelName}s retrieved successfully',
+    ...result
+  });
+});
 
 // Get single ${modelNameLower}
-exports.get${ModelName} = async (req, res) => {
-  try {
-    const ${modelNameLower} = await ${ModelName}.findById(req.params.id)${populateString};
-    if (!${modelNameLower}) {
-      return res.status(404).json({
-        success: false,
-        message: '${ModelName} not found'
-      });
-    }
-    res.status(200).json({
-      success: true,
-      data: ${modelNameLower}
-    });
-  } catch (error) {
-    res.status(500).json({
+exports.get${ModelName} = tryGuard(async (req, res) => {
+  let query = ${ModelName}.findById(req.params.id);
+  
+  ${referenceFields.length > 0 ? `query = query.populate('${referenceFields.join("').populate('")}');` : ""}
+  
+  const ${modelNameLower} = await query;
+  
+  if (!${modelNameLower}) {
+    return res.status(404).json({
       success: false,
-      message: error.message
+      message: '${ModelName} not found'
     });
   }
-};
+  
+  res.status(200).json({
+    success: true,
+    data: ${modelNameLower}
+  });
+});
 
 // Create ${modelNameLower}
-exports.create${ModelName} = async (req, res) => {
-  try {
-    const ${modelNameLower} = await ${ModelName}.create(req.body);
-    ${referenceFields.length > 0 ? `await ${modelNameLower}.populate('${referenceFields.join("').populate('")}');` : ""}
-    res.status(201).json({
-      success: true,
-      data: ${modelNameLower}
-    });
-  } catch (error) {
-    res.status(400).json({
-      success: false,
-      message: error.message
-    });
-  }
-};
+exports.create${ModelName} = tryGuard(async (req, res) => {
+  const ${modelNameLower} = await ${ModelName}.create(req.body);
+  
+  ${referenceFields.length > 0 ? `await ${modelNameLower}.populate('${referenceFields.join("').populate('")}');` : ""}
+  
+  res.status(201).json({
+    success: true,
+    message: '${ModelName} created successfully',
+    data: ${modelNameLower}
+  });
+});
 
 // Update ${modelNameLower}
-exports.update${ModelName} = async (req, res) => {
-  try {
-    const ${modelNameLower} = await ${ModelName}.findByIdAndUpdate(
-      req.params.id,
-      req.body,
-      { new: true, runValidators: true }
-    )${populateString};
-    if (!${modelNameLower}) {
-      return res.status(404).json({
-        success: false,
-        message: '${ModelName} not found'
-      });
-    }
-    res.status(200).json({
-      success: true,
-      data: ${modelNameLower}
-    });
-  } catch (error) {
-    res.status(400).json({
+exports.update${ModelName} = tryGuard(async (req, res) => {
+  let query = ${ModelName}.findByIdAndUpdate(
+    req.params.id,
+    req.body,
+    { new: true, runValidators: true }
+  );
+  
+  ${referenceFields.length > 0 ? `query = query.populate('${referenceFields.join("').populate('")}');` : ""}
+  
+  const ${modelNameLower} = await query;
+  
+  if (!${modelNameLower}) {
+    return res.status(404).json({
       success: false,
-      message: error.message
+      message: '${ModelName} not found'
     });
   }
-};
+  
+  res.status(200).json({
+    success: true,
+    message: '${ModelName} updated successfully',
+    data: ${modelNameLower}
+  });
+});
 
 // Delete ${modelNameLower}
-exports.delete${ModelName} = async (req, res) => {
-  try {
-    const ${modelNameLower} = await ${ModelName}.findByIdAndDelete(req.params.id);
-    if (!${modelNameLower}) {
-      return res.status(404).json({
-        success: false,
-        message: '${ModelName} deleted successfully'
-      });
-    }
-    res.status(200).json({
-      success: true,
-      message: '${ModelName} deleted successfully'
-    });
-  } catch (error) {
-    res.status(500).json({
+exports.delete${ModelName} = tryGuard(async (req, res) => {
+  const ${modelNameLower} = await ${ModelName}.findByIdAndDelete(req.params.id);
+  
+  if (!${modelNameLower}) {
+    return res.status(404).json({
       success: false,
-      message: error.message
+      message: '${ModelName} not found'
     });
   }
-};`
+  
+  res.status(200).json({
+    success: true,
+    message: '${ModelName} deleted successfully'
+  });
+});`
   }
 
   const generateRoute = () => {
@@ -319,20 +360,100 @@ router.post('/', create${ModelName});
 // PUT /api/${modelNameLower}s/:id - Update ${modelNameLower}
 router.put('/:id', update${ModelName});
 
-// DELETE /api/${modelNameLower}s/:id - Delete ${modelNameLower}
+// DELETE /api/${modelNameLower}s/:id - Delete ${ModelName}
 router.delete('/:id', delete${ModelName});
 
 module.exports = router;`
   }
 
+  const generateTryGuard = () => {
+    return `const tryGuard = (fn) => {
+  return (req, res, next) => {
+    Promise.resolve(fn(req, res, next)).catch(next);
+  };
+};
+
+module.exports = tryGuard;`
+  }
+
+  const generatePaginate = () => {
+    return `const paginate = async ({
+  model,
+  page = 1,
+  limit = 10,
+  searchFields = [],
+  searchTerm = '',
+  filters = {},
+  projection = {},
+  sort = { createdAt: -1 },
+  populate = null
+}) => {
+  const skip = (page - 1) * limit;
+
+  // 🔍 Build search query (case-insensitive)
+  let searchQuery = {};
+  if (searchTerm && searchFields.length > 0) {
+    searchQuery = {
+      $or: searchFields.map(field => ({
+        [field]: { $regex: decodeURIComponent(searchTerm), $options: 'i' }
+      }))
+    };
+  }
+
+  const query = { ...filters, ...searchQuery };
+
+  let dbQuery = model.find(query, projection).sort(sort).skip(skip).limit(limit);
+
+  if (populate) {
+    // Support single or multiple populate fields
+    if (Array.isArray(populate)) {
+      populate.forEach(p => {
+        dbQuery = dbQuery.populate(p);
+      });
+    } else {
+      dbQuery = dbQuery.populate(populate);
+    }
+  }
+
+  const [data, total] = await Promise.all([
+    dbQuery,
+    model.countDocuments(query)
+  ]);
+
+  const totalPages = Math.ceil(total / limit);
+
+  return {
+    page,
+    limit,
+    totalPages,
+    totalItems: total,
+    nextPage: page < totalPages ? page + 1 : null,
+    prevPage: page > 1 ? page - 1 : null,
+    data
+  };
+};
+
+module.exports = paginate;`
+  }
+
   const handleGenerate = () => {
     if (!modelName.trim()) {
-      alert("Please enter model name")
+      toast.error("Please enter model name!")
       return
     }
 
     if (fields.every((field) => !field.name.trim())) {
-      alert("Please add at least one field")
+      toast.error("Please add at least one field!")
+      return
+    }
+
+    // Check for ObjectId fields without reference models
+    const invalidObjectIdFields = fields.filter(
+      (field) => field.type === "ObjectId" && field.name.trim() !== "" && !field.referenceModel.trim(),
+    )
+
+    if (invalidObjectIdFields.length > 0) {
+      toast.error(`ObjectId fields need reference models: ${invalidObjectIdFields.map((f) => f.name).join(", ")}`)
       return
     }
 
@@ -340,13 +461,21 @@ module.exports = router;`
       model: generateModel(),
       controller: generateController(),
       route: generateRoute(),
+      tryGuard: generateTryGuard(),
+      paginate: generatePaginate(),
     }
 
     setGeneratedCode(code)
+    toast.success("🎉 MVC files generated successfully!")
   }
 
-  const copyToClipboard = (text) => {
-    navigator.clipboard.writeText(text)
+  const copyToClipboard = async (text, fileName="") => {
+    try {
+      await navigator.clipboard.writeText(text)
+      toast.success(`📋 ${fileName || "Code"} copied to clipboard!`)
+    } catch (error) {
+      toast.error("Failed to copy to clipboard!")
+    }
   }
 
   return (
@@ -560,6 +689,7 @@ module.exports = router;`
                             onClick={() => {
                               if (field.referenceModel && !availableModels.includes(field.referenceModel)) {
                                 setAvailableModels([...availableModels, field.referenceModel])
+                                toast.success(`Model "${field.referenceModel}" added to list!`)
                               }
                             }}
                             size="sm"
@@ -617,12 +747,19 @@ module.exports = router;`
                     <TabsTrigger value="route">Routes</TabsTrigger>
                   </TabsList>
 
+                  <div className="mt-4">
+                    <TabsList className="grid w-full grid-cols-2">
+                      <TabsTrigger value="utils">Utils</TabsTrigger>
+                      <TabsTrigger value="all">All Files</TabsTrigger>
+                    </TabsList>
+                  </div>
+
                   <TabsContent value="model" className="space-y-2">
                     <div className="flex justify-between items-center">
                       <Label className="text-sm font-medium">
                         {modelName.charAt(0).toUpperCase() + modelName.slice(1)}.js
                       </Label>
-                      <Button onClick={() => copyToClipboard(generatedCode.model)} size="sm" variant="outline">
+                      <Button onClick={() => copyToClipboard(generatedCode.model, "Model")} size="sm" variant="outline">
                         Copy
                       </Button>
                     </div>
@@ -632,7 +769,11 @@ module.exports = router;`
                   <TabsContent value="controller" className="space-y-2">
                     <div className="flex justify-between items-center">
                       <Label className="text-sm font-medium">{modelName.toLowerCase()}Controller.js</Label>
-                      <Button onClick={() => copyToClipboard(generatedCode.controller)} size="sm" variant="outline">
+                      <Button
+                        onClick={() => copyToClipboard(generatedCode.controller, "Controller")}
+                        size="sm"
+                        variant="outline"
+                      >
                         Copy
                       </Button>
                     </div>
@@ -642,11 +783,96 @@ module.exports = router;`
                   <TabsContent value="route" className="space-y-2">
                     <div className="flex justify-between items-center">
                       <Label className="text-sm font-medium">{modelName.toLowerCase()}Routes.js</Label>
-                      <Button onClick={() => copyToClipboard(generatedCode.route)} size="sm" variant="outline">
+                      <Button
+                        onClick={() => copyToClipboard(generatedCode.route, "Routes")}
+                        size="sm"
+                        variant="outline"
+                      >
                         Copy
                       </Button>
                     </div>
                     <Textarea value={generatedCode.route} readOnly className="font-mono text-sm h-96" />
+                  </TabsContent>
+
+                  <TabsContent value="utils" className="space-y-4">
+                    <div className="space-y-2">
+                      <div className="flex justify-between items-center">
+                        <Label className="text-sm font-medium">utils/tryGuard.js</Label>
+                        <Button
+                          onClick={() => copyToClipboard(generatedCode.tryGuard, "TryGuard")}
+                          size="sm"
+                          variant="outline"
+                        >
+                          Copy
+                        </Button>
+                      </div>
+                      <Textarea value={generatedCode.tryGuard} readOnly className="font-mono text-sm h-40" />
+                    </div>
+
+                    <div className="space-y-2">
+                      <div className="flex justify-between items-center">
+                        <Label className="text-sm font-medium">utils/paginate.js</Label>
+                        <Button
+                          onClick={() => copyToClipboard(generatedCode.paginate, "Paginate")}
+                          size="sm"
+                          variant="outline"
+                        >
+                          Copy
+                        </Button>
+                      </div>
+                      <Textarea value={generatedCode.paginate} readOnly className="font-mono text-sm h-40" />
+                    </div>
+                  </TabsContent>
+
+                  <TabsContent value="all" className="space-y-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <Button
+                        onClick={() => copyToClipboard(generatedCode.model, "Model")}
+                        variant="outline"
+                        className="justify-start"
+                      >
+                        📄 Copy Model
+                      </Button>
+                      <Button
+                        onClick={() => copyToClipboard(generatedCode.controller, "Controller")}
+                        variant="outline"
+                        className="justify-start"
+                      >
+                        🎮 Copy Controller
+                      </Button>
+                      <Button
+                        onClick={() => copyToClipboard(generatedCode.route, "Routes")}
+                        variant="outline"
+                        className="justify-start"
+                      >
+                        🛣️ Copy Routes
+                      </Button>
+                      <Button
+                        onClick={() => copyToClipboard(generatedCode.tryGuard, "TryGuard")}
+                        variant="outline"
+                        className="justify-start"
+                      >
+                        🛡️ Copy TryGuard
+                      </Button>
+                      <Button
+                        onClick={() => copyToClipboard(generatedCode.paginate, "Paginate")}
+                        variant="outline"
+                        className="justify-start"
+                      >
+                        📄 Copy Paginate
+                      </Button>
+                    </div>
+
+                    <Button
+                      onClick={() => {
+                        const allCode = `// ===== MODEL =====\n${generatedCode.model}\n\n// ===== CONTROLLER =====\n${generatedCode.controller}\n\n// ===== ROUTES =====\n${generatedCode.route}\n\n// ===== UTILS/TRYGUARD =====\n${generatedCode.tryGuard}\n\n// ===== UTILS/PAGINATE =====\n${generatedCode.paginate}`
+                        copyToClipboard(allCode, "All Files")
+                      }}
+                      className="w-full"
+                      size="lg"
+                    >
+                      📋 Copy All Files
+                    </Button>
                   </TabsContent>
                 </Tabs>
               ) : (
