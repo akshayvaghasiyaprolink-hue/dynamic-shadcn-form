@@ -13,7 +13,7 @@ import { RelationshipGuide } from "@/components/relationship-guide"
 import { Checkbox } from "@/components/ui/checkbox"
 import { toast } from "sonner"
 
-const mongooseTypes = ["String", "Number", "Date", "Boolean", "Array", "ObjectId", "Mixed", "Reference"]
+const mongooseTypes = ["String", "Number", "Date", "Boolean", "Array", "ObjectId", "Mixed"]
 
 export default function MVCGenerator() {
   const [modelName, setModelName] = useState("")
