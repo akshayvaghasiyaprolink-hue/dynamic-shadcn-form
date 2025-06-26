@@ -1,27 +1,45 @@
-"use client"
+"use client";
 
-import { FormField } from "@/components/ui/form"
+import { FormField } from "@/components/ui/form";
 
-import { useState } from "react"
-import { useForm } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { z } from "zod"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Textarea } from "@/components/ui/textarea"
-import { Form, FormControl, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
-import { Trash2, Plus, Eye, EyeOff } from "lucide-react"
-import { toast } from "sonner"
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Form,
+  FormControl,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Trash2, Plus, Eye, EyeOff } from "lucide-react";
+import { toast } from "sonner";
 
 export default function FormBuilder() {
-  const [fields, setFields] = useState([])
-  const [newFieldName, setNewFieldName] = useState("")
-  const [newFieldType, setNewFieldType] = useState("string")
-  const [showCopySection, setShowCopySection] = useState(false)
-  const [passwordVisibility, setPasswordVisibility] = useState({})
+  const [fields, setFields] = useState([]);
+  const [newFieldName, setNewFieldName] = useState("");
+  const [newFieldType, setNewFieldType] = useState("string");
+  const [showCopySection, setShowCopySection] = useState(false);
+  const [passwordVisibility, setPasswordVisibility] = useState({});
 
   const fieldTypeOptions = [
     { value: "string", label: "Text (String)" },
@@ -34,59 +52,62 @@ export default function FormBuilder() {
     { value: "datetime-local", label: "Date & Time" },
     { value: "url", label: "URL" },
     { value: "textarea", label: "Textarea (Long Text)" },
-  ]
+  ];
 
   // Create dynamic schema based on fields
   const createFormSchema = () => {
-    const schemaFields= {}
+    const schemaFields = {};
 
     fields.forEach((field) => {
-      let fieldSchema
+      let fieldSchema;
 
       switch (field.type) {
         case "email":
-          fieldSchema = z.string().email("Please enter a valid email address")
-          break
+          fieldSchema = z.string().email("Please enter a valid email address");
+          break;
         case "number":
-          fieldSchema = z.string().regex(/^\d*\.?\d*$/, "Please enter a valid number")
-          break
+          fieldSchema = z
+            .string()
+            .regex(/^\d*\.?\d*$/, "Please enter a valid number");
+          break;
         case "tel":
-          fieldSchema = z.string().regex(/^[\d\s\-()+]*$/, "Please enter a valid phone number")
-          break
+          fieldSchema = z
+            .string()
+            .regex(/^[\d\s\-()+]*$/, "Please enter a valid phone number");
+          break;
         case "url":
-          fieldSchema = z.string().url("Please enter a valid URL")
-          break
+          fieldSchema = z.string().url("Please enter a valid URL");
+          break;
         case "password":
-          fieldSchema = z.string().min(6, "Password must be at least 6 characters long")
-          break
+          fieldSchema = z
+            .string()
+            .min(6, "Password must be at least 6 characters long");
+          break;
         default:
-          fieldSchema = z.string()
+          fieldSchema = z.string();
       }
 
       if (field.required) {
-        fieldSchema = fieldSchema.min(1, `${field.name} is required`)
+        fieldSchema = fieldSchema.min(1, `${field.name} is required`);
       } else {
-        fieldSchema = fieldSchema.optional().or(z.literal(""))
+        fieldSchema = fieldSchema.optional().or(z.literal(""));
       }
 
-      schemaFields[field.id] = fieldSchema
-    })
+      schemaFields[field.id] = fieldSchema;
+    });
 
-    return z.object(schemaFields)
-  }
+    return z.object(schemaFields);
+  };
 
   // Create form with dynamic schema
-  const FormSchema = createFormSchema()
+  const FormSchema = createFormSchema();
   const form = useForm({
     resolver: zodResolver(FormSchema),
-    defaultValues: fields.reduce(
-      (acc, field) => {
-        acc[field.id] = ""
-        return acc
-      },
-      {},
-    ),
-  })
+    defaultValues: fields.reduce((acc, field) => {
+      acc[field.id] = "";
+      return acc;
+    }, {}),
+  });
 
   const addField = () => {
     if (newFieldName.trim()) {
@@ -95,32 +116,34 @@ export default function FormBuilder() {
         name: newFieldName.trim(),
         type: newFieldType,
         required: false,
-      }
-      setFields([...fields, newField])
-      setNewFieldName("")
-      setNewFieldType("string")
+      };
+      setFields([...fields, newField]);
+      setNewFieldName("");
+      setNewFieldType("string");
     }
-  }
+  };
 
   const removeField = (id) => {
-    setFields(fields.filter((field) => field.id !== id))
+    setFields(fields.filter((field) => field.id !== id));
     if (passwordVisibility[id]) {
-      const newVisibility = { ...passwordVisibility }
-      delete newVisibility[id]
-      setPasswordVisibility(newVisibility)
+      const newVisibility = { ...passwordVisibility };
+      delete newVisibility[id];
+      setPasswordVisibility(newVisibility);
     }
-  }
+  };
 
   const updateFieldRequired = (id, required) => {
-    setFields(fields.map((field) => (field.id === id ? { ...field, required } : field)))
-  }
+    setFields(
+      fields.map((field) => (field.id === id ? { ...field, required } : field))
+    );
+  };
 
   const togglePasswordVisibility = (fieldId) => {
     setPasswordVisibility((prev) => ({
       ...prev,
       [fieldId]: !prev[fieldId],
-    }))
-  }
+    }));
+  };
 
   const onSubmit = (data) => {
     toast("Form submitted successfully!", {
@@ -129,8 +152,8 @@ export default function FormBuilder() {
           <code className="text-white">{JSON.stringify(data, null, 2)}</code>
         </pre>
       ),
-    })
-  }
+    });
+  };
 
   const generateFormCode = () => {
     const formStructure = {
@@ -139,9 +162,9 @@ export default function FormBuilder() {
         type: field.type,
         required: field.required,
       })),
-    }
-    return JSON.stringify(formStructure, null, 2)
-  }
+    };
+    return JSON.stringify(formStructure, null, 2);
+  };
 
   const generateReactComponent = () => {
     return `"use client"
@@ -160,41 +183,41 @@ import { useState } from "react"
 const FormSchema = z.object({
 ${fields
   .map((field) => {
-    const fieldName = field.name.toLowerCase().replace(/\s+/g, "")
-    let validation = ""
+    const fieldName = field.name.toLowerCase().replace(/\s+/g, "");
+    let validation = "";
 
     switch (field.type) {
       case "email":
         validation = field.required
           ? `${fieldName}: z.string().min(1, "${field.name} is required").email("Please enter a valid email address")`
-          : `${fieldName}: z.string().email("Please enter a valid email address").optional().or(z.literal(""))`
-        break
+          : `${fieldName}: z.string().email("Please enter a valid email address").optional().or(z.literal(""))`;
+        break;
       case "password":
         validation = field.required
           ? `${fieldName}: z.string().min(6, "Password must be at least 6 characters long")`
-          : `${fieldName}: z.string().min(6, "Password must be at least 6 characters long").optional().or(z.literal(""))`
-        break
+          : `${fieldName}: z.string().min(6, "Password must be at least 6 characters long").optional().or(z.literal(""))`;
+        break;
       case "url":
         validation = field.required
           ? `${fieldName}: z.string().min(1, "${field.name} is required").url("Please enter a valid URL")`
-          : `${fieldName}: z.string().url("Please enter a valid URL").optional().or(z.literal(""))`
-        break
+          : `${fieldName}: z.string().url("Please enter a valid URL").optional().or(z.literal(""))`;
+        break;
       case "tel":
         validation = field.required
           ? `${fieldName}: z.string().min(1, "${field.name} is required").regex(/^[\\d\\s\\-()+]*$/, "Please enter a valid phone number")`
-          : `${fieldName}: z.string().regex(/^[\\d\\s\\-()+]*$/, "Please enter a valid phone number").optional().or(z.literal(""))`
-        break
+          : `${fieldName}: z.string().regex(/^[\\d\\s\\-()+]*$/, "Please enter a valid phone number").optional().or(z.literal(""))`;
+        break;
       case "number":
         validation = field.required
           ? `${fieldName}: z.string().min(1, "${field.name} is required").regex(/^\\d*\\.?\\d*$/, "Please enter a valid number")`
-          : `${fieldName}: z.string().regex(/^\\d*\\.?\\d*$/, "Please enter a valid number").optional().or(z.literal(""))`
-        break
+          : `${fieldName}: z.string().regex(/^\\d*\\.?\\d*$/, "Please enter a valid number").optional().or(z.literal(""))`;
+        break;
       default:
         validation = field.required
           ? `${fieldName}: z.string().min(1, "${field.name} is required")`
-          : `${fieldName}: z.string().optional().or(z.literal(""))`
+          : `${fieldName}: z.string().optional().or(z.literal(""))`;
     }
-    return `  ${validation}`
+    return `  ${validation}`;
   })
   .join(",\n")}
 })
@@ -211,7 +234,9 @@ ${fields
   const form = useForm<z.infer<typeof FormSchema>>({
     resolver: zodResolver(FormSchema),
     defaultValues: {
-${fields.map((field) => `      ${field.name.toLowerCase().replace(/\s+/g, "")}: ""`).join(",\n")}
+${fields
+  .map((field) => `      ${field.name.toLowerCase().replace(/\s+/g, "")}: ""`)
+  .join(",\n")}
     },
   })
 
@@ -260,7 +285,7 @@ ${fields.map((field) => `      ${field.name.toLowerCase().replace(/\s+/g, "")}: 
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
 ${fields
   .map((field) => {
-    const fieldName = field.name.toLowerCase().replace(/\s+/g, "")
+    const fieldName = field.name.toLowerCase().replace(/\s+/g, "");
 
     if (field.type === "textarea") {
       return `          <FormField
@@ -268,7 +293,9 @@ ${fields
             name="${fieldName}"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>${field.name}${field.required ? " *" : ""}</FormLabel>
+                <FormLabel>${field.name}${
+        field.required ? " *" : ""
+      }</FormLabel>
                 <FormControl>
                   <Textarea
                     placeholder="Enter ${field.name.toLowerCase()}"
@@ -279,7 +306,7 @@ ${fields
                 <FormMessage />
               </FormItem>
             )}
-          />`
+          />`;
     }
 
     if (field.type === "password") {
@@ -288,7 +315,9 @@ ${fields
             name="${fieldName}"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>${field.name}${field.required ? " *" : ""}</FormLabel>
+                <FormLabel>${field.name}${
+        field.required ? " *" : ""
+      }</FormLabel>
                 <FormControl>
                   <div className="relative">
                     <Input
@@ -315,16 +344,18 @@ ${fields
                 <FormMessage />
               </FormItem>
             )}
-          />`
+          />`;
     }
 
-    const inputType = field.type === "string" ? "text" : field.type
+    const inputType = field.type === "string" ? "text" : field.type;
     return `          <FormField
             control={form.control}
             name="${fieldName}"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>${field.name}${field.required ? " *" : ""}</FormLabel>
+                <FormLabel>${field.name}${
+      field.required ? " *" : ""
+    }</FormLabel>
                 <FormControl>
                   <Input
                     type="${inputType}"
@@ -335,7 +366,7 @@ ${fields
                 <FormMessage />
               </FormItem>
             )}
-          />`
+          />`;
   })
   .join("\n")}
           
@@ -346,22 +377,22 @@ ${fields
       </Form>
     </div>
   )
-}`
-  }
+}`;
+  };
 
   const copyToClipboard = async (text) => {
     try {
-      await navigator.clipboard.writeText(text)
+      await navigator.clipboard.writeText(text);
       toast("Copied to clipboard!", {
         description: "The code has been copied to your clipboard.",
-      })
+      });
     } catch (err) {
-      console.error("Failed to copy:", err)
+      console.error("Failed to copy:", err);
       toast("Failed to copy", {
         description: "Please try again.",
-      })
+      });
     }
-  }
+  };
 
   const renderPreviewField = (field) => {
     if (field.type === "textarea") {
@@ -376,13 +407,17 @@ ${fields
                 {field.required && <span className="text-red-500 ml-1">*</span>}
               </FormLabel>
               <FormControl>
-                <Textarea placeholder={`Enter ${field.name.toLowerCase()}`} {...formField} rows={4} />
+                <Textarea
+                  placeholder={`Enter ${field.name.toLowerCase()}`}
+                  {...formField}
+                  rows={4}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
-      )
+      );
     }
 
     if (field.type === "password") {
@@ -423,10 +458,10 @@ ${fields
             </FormItem>
           )}
         />
-      )
+      );
     }
 
-    const inputType = field.type === "string" ? "text" : field.type
+    const inputType = field.type === "string" ? "text" : field.type;
     return (
       <FormField
         control={form.control}
@@ -438,20 +473,26 @@ ${fields
               {field.required && <span className="text-red-500 ml-1">*</span>}
             </FormLabel>
             <FormControl>
-              <Input type={inputType} placeholder={`Enter ${field.name.toLowerCase()}`} {...formField} />
+              <Input
+                type={inputType}
+                placeholder={`Enter ${field.name.toLowerCase()}`}
+                {...formField}
+              />
             </FormControl>
             <FormMessage />
           </FormItem>
         )}
       />
-    )
-  }
+    );
+  };
 
   return (
     <div className="max-w-4xl mx-auto p-6 space-y-6">
       <div className="text-center">
-        <h1 className="text-3xl font-bold">Dynamic Form Builder</h1>
-        <p className="text-muted-foreground mt-2">Create forms with shadcn/ui components</p>
+        <h1 className="text-3xl font-bold">Dynamic Shadcn Form Builder</h1>
+        <p className="text-muted-foreground mt-2">
+          Create forms with shadcn/ui components
+        </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -474,7 +515,10 @@ ${fields
 
             <div className="space-y-2">
               <Label htmlFor="fieldType">Field Type</Label>
-              <Select value={newFieldType} onValueChange={(value) => setNewFieldType(value)}>
+              <Select
+                value={newFieldType}
+                onValueChange={(value) => setNewFieldType(value)}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="Select field type" />
                 </SelectTrigger>
@@ -488,7 +532,11 @@ ${fields
               </Select>
             </div>
 
-            <Button onClick={addField} className="w-full" disabled={!newFieldName.trim()}>
+            <Button
+              onClick={addField}
+              className="w-full"
+              disabled={!newFieldName.trim()}
+            >
               <Plus className="w-4 h-4 mr-2" />
               Add Field
             </Button>
@@ -498,11 +546,19 @@ ${fields
               <div className="space-y-3 mt-6">
                 <h3 className="font-semibold">Added Fields:</h3>
                 {fields.map((field) => (
-                  <div key={field.id} className="flex items-center justify-between p-3 border rounded-lg">
+                  <div
+                    key={field.id}
+                    className="flex items-center justify-between p-3 border rounded-lg"
+                  >
                     <div className="flex-1">
                       <div className="font-medium">{field.name}</div>
                       <div className="text-sm text-muted-foreground capitalize">
-                        Type: {fieldTypeOptions.find((opt) => opt.value === field.type)?.label}
+                        Type:{" "}
+                        {
+                          fieldTypeOptions.find(
+                            (opt) => opt.value === field.type
+                          )?.label
+                        }
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
@@ -510,7 +566,9 @@ ${fields
                         <input
                           type="checkbox"
                           checked={field.required}
-                          onChange={(e) => updateFieldRequired(field.id, e.target.checked)}
+                          onChange={(e) =>
+                            updateFieldRequired(field.id, e.target.checked)
+                          }
                           className="rounded"
                         />
                         Required
@@ -535,7 +593,9 @@ ${fields
         <Card>
           <CardHeader>
             <CardTitle>Form Preview</CardTitle>
-            <CardDescription>See how your shadcn form will look</CardDescription>
+            <CardDescription>
+              See how your shadcn form will look
+            </CardDescription>
           </CardHeader>
           <CardContent>
             {fields.length === 0 ? (
@@ -545,7 +605,10 @@ ${fields
               </div>
             ) : (
               <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                <form
+                  onSubmit={form.handleSubmit(onSubmit)}
+                  className="space-y-6"
+                >
                   {fields.map((field) => (
                     <div key={field.id}>{renderPreviewField(field)}</div>
                   ))}
@@ -564,17 +627,29 @@ ${fields
         <Card>
           <CardHeader>
             <CardTitle>Copy shadcn Form Code</CardTitle>
-            <CardDescription>Copy your shadcn/ui form structure to use elsewhere</CardDescription>
+            <CardDescription>
+              Copy your shadcn/ui form structure to use elsewhere
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex gap-2">
-              <Button variant="outline" onClick={() => setShowCopySection(!showCopySection)} className="flex-1">
+              <Button
+                variant="outline"
+                onClick={() => setShowCopySection(!showCopySection)}
+                className="flex-1"
+              >
                 {showCopySection ? "Hide" : "Show"} Form Code
               </Button>
-              <Button onClick={() => copyToClipboard(generateFormCode())} className="flex-1">
+              <Button
+                onClick={() => copyToClipboard(generateFormCode())}
+                className="flex-1"
+              >
                 Copy JSON
               </Button>
-              <Button onClick={() => copyToClipboard(generateReactComponent())} className="flex-1">
+              <Button
+                onClick={() => copyToClipboard(generateReactComponent())}
+                className="flex-1"
+              >
                 Copy shadcn Code
               </Button>
             </div>
@@ -600,5 +675,5 @@ ${fields
         </Card>
       )}
     </div>
-  )
+  );
 }
