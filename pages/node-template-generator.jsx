@@ -473,12 +473,47 @@ const swaggerOptions = {
         description: 'Development server',
       },
     ],
+    components: {
+      securitySchemes: {
+        bearerAuth: {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+          description: 'Enter JWT token'
+        }
+      }
+    },
+    security: [
+      {
+        bearerAuth: []
+      }
+    ]
   },
   apis: ['./routes/*.js'], // Path to the API docs
 };
 
 const swaggerSpec = swaggerJsdoc(swaggerOptions);
-app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));`
+
+// Custom CSS for better Swagger UI appearance
+const customCss = \`
+  .swagger-ui .topbar { display: none }
+  .swagger-ui .info { margin: 20px 0 }
+  .swagger-ui .scheme-container { 
+    background: #fafafa; 
+    padding: 15px; 
+    border-radius: 4px; 
+    margin: 20px 0; 
+  }
+\`;
+
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
+  customCss,
+  customSiteTitle: '${config.projectName} API Documentation',
+  swaggerOptions: {
+    persistAuthorization: true,
+    displayRequestDuration: true
+  }
+}));`
     : ""
 }
 
@@ -1186,6 +1221,7 @@ module.exports = { errorHandler };`
 
 function generateReadme(config) {
   const { projectName, description, language, includeAuth, includeSwagger } = config
+  const isTS = language === "typescript"
 
   return `# ${projectName}
 
