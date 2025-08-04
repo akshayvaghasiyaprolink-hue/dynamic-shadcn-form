@@ -5,17 +5,15 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Textarea } from "@/components/ui/textarea"
 import { Download, FileCode, Settings, Zap } from "lucide-react"
 import { Separator } from "@/components/ui/separator"
-import { Badge } from "@/components/ui/badge"
 
 export default function NodejsTemplateGenerator() {
   const [projectName, setProjectName] = useState("my-nodejs-app")
   const [description, setDescription] = useState("A Node.js application with MongoDB and authentication")
-  const [language, setLanguage] = useState("javascript")
+  const language = "javascript"
   const [includeAuth, setIncludeAuth] = useState(true)
   const [includeSwagger, setIncludeSwagger] = useState(false)
   const [includeCors, setIncludeCors] = useState(true)
@@ -34,7 +32,6 @@ export default function NodejsTemplateGenerator() {
       const files = generateProjectFiles({
         projectName,
         description,
-        language,
         includeAuth,
         includeSwagger,
         includeCors,
@@ -69,7 +66,7 @@ export default function NodejsTemplateGenerator() {
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-4">
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-slate-900 mb-2">Node.js + Mongoose Template Generator</h1>
+          <h1 className="text-4xl font-bold text-slate-900 mb-2">Node.js Template Generator</h1>
           <p className="text-slate-600 text-lg">
             Generate a complete Node.js project with MongoDB, authentication, and MVC pattern
           </p>
@@ -105,20 +102,6 @@ export default function NodejsTemplateGenerator() {
                   placeholder="Project description..."
                   rows={3}
                 />
-              </div>
-
-              <div className="space-y-3">
-                <Label>Language Support</Label>
-                <RadioGroup value={language} onValueChange={setLanguage}>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="javascript" id="javascript" />
-                    <Label htmlFor="javascript">JavaScript</Label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="typescript" id="typescript" />
-                    <Label htmlFor="typescript">TypeScript</Label>
-                  </div>
-                </RadioGroup>
               </div>
 
               <Separator />
@@ -260,19 +243,19 @@ export default function NodejsTemplateGenerator() {
               </p>
               <p>
                 <strong>2.</strong> Navigate to the project directory:{" "}
-                <Badge className=" px-2 py-1 rounded">cd {projectName}</Badge>
+                <code className="bg-slate-100 px-2 py-1 rounded">cd {projectName}</code>
               </p>
               <p>
                 <strong>3.</strong> Install dependencies:{" "}
-                <Badge className=" px-2 py-1 rounded">npm install</Badge>
+                <code className="bg-slate-100 px-2 py-1 rounded">npm install</code>
               </p>
               <p>
-                <strong>4.</strong> Copy <Badge className=" px-2 py-1 rounded">.env.example</Badge> to{" "}
-                <Badge className=" px-2 py-1 rounded">.env</Badge> and configure your environment variables
+                <strong>4.</strong> Copy <code className="bg-slate-100 px-2 py-1 rounded">.env.example</code> to{" "}
+                <code className="bg-slate-100 px-2 py-1 rounded">.env</code> and configure your environment variables
               </p>
               <p>
                 <strong>5.</strong> Start the development server:{" "}
-                <Badge className="px-2 py-1 rounded">npm run dev</Badge>
+                <code className="bg-slate-100 px-2 py-1 rounded">npm run dev</code>
               </p>
             </div>
           </CardContent>
@@ -284,9 +267,8 @@ export default function NodejsTemplateGenerator() {
 
 // Function to generate project files
 function generateProjectFiles(config) {
-  const { projectName, description, language, includeAuth, includeSwagger, includeCors, includeHelmet } = config
-  const isTS = language === "typescript"
-  const ext = isTS ? "ts" : "js"
+  const { projectName, description, includeAuth, includeSwagger, includeCors, includeHelmet } = config
+  const ext = "js"
 
   const files = {}
 
@@ -296,11 +278,10 @@ function generateProjectFiles(config) {
       name: projectName,
       version: "1.0.0",
       description,
-      main: `app.${ext}`,
+      main: "app.js",
       scripts: {
-        start: `node app.${ext}`,
-        dev: isTS ? "ts-node-dev --respawn --transpile-only app.ts" : "nodemon app.js",
-        ...(isTS && { build: "tsc", "start:prod": "node dist/app.js" }),
+        start: "node app.js",
+        dev: "nodemon app.js",
       },
       dependencies: {
         express: "^4.18.2",
@@ -323,100 +304,51 @@ function generateProjectFiles(config) {
       },
       devDependencies: {
         nodemon: "^3.0.1",
-        ...(isTS && {
-          typescript: "^5.2.2",
-          "@types/node": "^20.8.0",
-          "@types/express": "^4.17.20",
-          "@types/bcryptjs": "^2.4.6",
-          "@types/jsonwebtoken": "^9.0.5",
-          "ts-node-dev": "^2.0.0",
-          ...(includeAuth && {
-            "@types/passport": "^1.0.16",
-            "@types/passport-local": "^1.0.38",
-            "@types/passport-jwt": "^3.0.13",
-            "@types/express-session": "^1.17.10",
-          }),
-          ...(includeCors && { "@types/cors": "^2.8.17" }),
-          ...(includeSwagger && {
-            "@types/swagger-jsdoc": "^6.0.4",
-            "@types/swagger-ui-express": "^4.1.6",
-          }),
-        }),
       },
     },
     null,
     2,
   )
 
-  // TypeScript config
-  if (isTS) {
-    files["tsconfig.json"] = JSON.stringify(
-      {
-        compilerOptions: {
-          target: "ES2020",
-          module: "commonjs",
-          lib: ["ES2020"],
-          outDir: "./dist",
-          rootDir: "./",
-          strict: true,
-          esModuleInterop: true,
-          skipLibCheck: true,
-          forceConsistentCasingInFileNames: true,
-          resolveJsonModule: true,
-        },
-        include: ["**/*"],
-        exclude: ["node_modules", "dist"],
-      },
-      null,
-      2,
-    )
-  }
-
   // Main app file
-  files[`app.${ext}`] = generateAppFile(config)
+  files[`app.js`] = generateAppFile(config)
 
   // Environment files
   files[".env.example"] = generateEnvExample(config)
   files[".gitignore"] = generateGitignore()
 
   // Config files
-  files[`config/database.${ext}`] = generateDatabaseConfig(isTS)
+  files[`config/database.js`] = generateDatabaseConfig()
   if (includeAuth) {
-    files[`config/passport.${ext}`] = generatePassportConfig(isTS)
+    files[`config/passport.js`] = generatePassportConfig()
   }
 
   // Models
-  files[`models/User.${ext}`] = generateUserModel(isTS)
+  files[`models/User.js`] = generateUserModel()
 
   // Controllers
-  files[`controllers/authController.${ext}`] = generateAuthController(isTS, includeAuth)
-  files[`controllers/userController.${ext}`] = generateUserController(isTS)
+  files[`controllers/authController.js`] = generateAuthController(includeAuth)
+  files[`controllers/userController.js`] = generateUserController()
 
   // Routes
-  files[`routes/auth.${ext}`] = generateAuthRoutes(isTS, includeAuth)
-  files[`routes/users.${ext}`] = generateUserRoutes(isTS)
-  files[`routes/index.${ext}`] = generateIndexRoutes(isTS)
+  files[`routes/auth.js`] = generateAuthRoutes(includeAuth)
+  files[`routes/users.js`] = generateUserRoutes()
+  files[`routes/index.js`] = generateIndexRoutes()
 
   // Middleware
-  files[`middleware/auth.${ext}`] = generateAuthMiddleware(isTS, includeAuth)
-  files[`middleware/errorHandler.${ext}`] = generateErrorHandler(isTS)
+  files[`middleware/auth.js`] = generateAuthMiddleware(includeAuth)
+  files[`middleware/errorHandler.js`] = generateErrorHandler()
 
-  // Utils - conditional based on language
-  if (isTS) {
-    // TypeScript versions
-    files["utils/tryCatch.ts"] = generateTryCatchTS()
-    files["utils/paginate.ts"] = generatePaginateTS()
-  } else {
-    // JavaScript versions (provided files)
-    files["utils/tryCatch.js"] = `const tryGuard = (fn) => {
-    return (req, res, next) => {
-      Promise.resolve(fn(req, res, next)).catch(next);
-    };
+  // Utils - always use JavaScript versions
+  files["utils/tryCatch.js"] = `const tryGuard = (fn) => {
+  return (req, res, next) => {
+    Promise.resolve(fn(req, res, next)).catch(next);
   };
-  
-  module.exports = tryGuard;`
+};
 
-    files["utils/paginate.js"] = `const paginate = async ({
+module.exports = tryGuard;`
+
+  files["utils/paginate.js"] = `const paginate = async ({
     model,
     page = 1,
     limit = 10,
@@ -437,7 +369,7 @@ function generateProjectFiles(config) {
         }))
       };
     }
-  
+
     const query = { ...filters, ...searchQuery };
 
   let dbQuery = model.find(query, projection).sort(sort).skip(skip).limit(limit);
@@ -452,14 +384,14 @@ function generateProjectFiles(config) {
       dbQuery = dbQuery.populate(populate);
     }
   }
-  
+
     const [data, total] = await Promise.all([
       dbQuery,
       model.countDocuments(query)
     ]);
-  
+
     const totalPages = Math.ceil(total / limit);
-  
+
     return {
       page,
       limit,
@@ -470,107 +402,8 @@ function generateProjectFiles(config) {
       data
     };
   };
-  
+
   module.exports = paginate;`
-  }
-
-  function generateTryCatchTS() {
-    return `import { Request, Response, NextFunction } from 'express';
-
-type AsyncRequestHandler = (req: Request, res: Response, next: NextFunction) => Promise<any>;
-
-const tryGuard = (fn: AsyncRequestHandler) => {
-  return (req: Request, res: Response, next: NextFunction) => {
-    Promise.resolve(fn(req, res, next)).catch(next);
-  };
-};
-
-export default tryGuard;`
-  }
-
-  function generatePaginateTS() {
-    return `import { Model, Document, PopulateOptions } from 'mongoose';
-
-interface PaginateOptions {
-  model: Model<any>;
-  page?: number;
-  limit?: number;
-  searchFields?: string[];
-  searchTerm?: string;
-  filters?: Record<string, any>;
-  projection?: Record<string, any>;
-  sort?: Record<string, any>;
-  populate?: string | PopulateOptions | (string | PopulateOptions)[] | null;
-}
-
-interface PaginateResult<T = any> {
-  page: number;
-  limit: number;
-  totalPages: number;
-  totalItems: number;
-  nextPage: number | null;
-  prevPage: number | null;
-  data: T[];
-}
-
-const paginate = async <T extends Document>({
-  model,
-  page = 1,
-  limit = 10,
-  searchFields = [],
-  searchTerm = '',
-  filters = {},
-  projection = {},
-  sort = { createdAt: -1 },
-  populate = null
-}: PaginateOptions): Promise<PaginateResult<T>> => {
-  const skip = (page - 1) * limit;
-  
-  // 🔍 Build search query (case-insensitive)
-  let searchQuery: Record<string, any> = {};
-  if (searchTerm && searchFields.length > 0) {
-    searchQuery = {
-      $or: searchFields.map(field => ({
-        [field]: { $regex: decodeURIComponent(searchTerm), $options: 'i' }
-      }))
-    };
-  }
-
-  const query = { ...filters, ...searchQuery };
-
-  let dbQuery = model.find(query, projection).sort(sort).skip(skip).limit(limit);
-
-  if (populate) {
-    // Support single or multiple populate fields
-    if (Array.isArray(populate)) {
-      populate.forEach(p => {
-        dbQuery = dbQuery.populate(p);
-      });
-    } else {
-      dbQuery = dbQuery.populate(populate);
-    }
-  }
-
-  const [data, total] = await Promise.all([
-    dbQuery,
-    model.countDocuments(query)
-  ]);
-
-  const totalPages = Math.ceil(total / limit);
-
-  return {
-    page,
-    limit,
-    totalPages,
-    totalItems: total,
-    nextPage: page < totalPages ? page + 1 : null,
-    prevPage: page > 1 ? page - 1 : null,
-    data
-  };
-};
-
-export default paginate;`
-  }
 
   // README
   files["README.md"] = generateReadme(config)
@@ -579,22 +412,21 @@ export default paginate;`
 }
 
 function generateAppFile(config) {
-  const { language, includeAuth, includeSwagger, includeCors, includeHelmet } = config
-  const isTS = language === "typescript"
-  const ext = isTS ? "ts" : "js"
+  const { includeAuth, includeSwagger, includeCors, includeHelmet } = config
 
-  return `${isTS ? "import express from 'express';\nimport dotenv from 'dotenv';" : "const express = require('express');\nrequire('dotenv').config();"}
-${includeCors ? (isTS ? "import cors from 'cors';" : "const cors = require('cors');") : ""}
-${includeHelmet ? (isTS ? "import helmet from 'helmet';" : "const helmet = require('helmet');") : ""}
-${includeAuth ? (isTS ? "import session from 'express-session';\nimport passport from 'passport';" : "const session = require('express-session');\nconst passport = require('passport');") : ""}
-${isTS ? "import './config/database';" : "require('./config/database');"}
-${includeAuth ? (isTS ? "import './config/passport';" : "require('./config/passport');") : ""}
-${isTS ? "import { errorHandler } from './middleware/errorHandler';" : "const { errorHandler } = require('./middleware/errorHandler');"}
+  return `const express = require('express');
+require('dotenv').config();
+${includeCors ? "const cors = require('cors');" : ""}
+${includeHelmet ? "const helmet = require('helmet');" : ""}
+${includeAuth ? "const session = require('express-session');\nconst passport = require('passport');" : ""}
+require('./config/database');
+${includeAuth ? "require('./config/passport');" : ""}
+const { errorHandler } = require('./middleware/errorHandler');
 
 // Routes
-${isTS ? "import indexRoutes from './routes/index';\nimport authRoutes from './routes/auth';\nimport userRoutes from './routes/users';" : "const indexRoutes = require('./routes/index');\nconst authRoutes = require('./routes/auth');\nconst userRoutes = require('./routes/users');"}
-
-${isTS ? "" : "dotenv.config();"}
+const indexRoutes = require('./routes/index');
+const authRoutes = require('./routes/auth');
+const userRoutes = require('./routes/users');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -624,7 +456,8 @@ app.use(passport.session());`
 ${
   includeSwagger
     ? `// Swagger setup
-${isTS ? "import swaggerJsdoc from 'swagger-jsdoc';\nimport swaggerUi from 'swagger-ui-express';" : "const swaggerJsdoc = require('swagger-jsdoc');\nconst swaggerUi = require('swagger-ui-express');"}
+const swaggerJsdoc = require('swagger-jsdoc');
+const swaggerUi = require('swagger-ui-express');
 
 const swaggerOptions = {
   definition: {
@@ -641,7 +474,7 @@ const swaggerOptions = {
       },
     ],
   },
-  apis: ['./routes/*.${ext}'], // Path to the API docs
+  apis: ['./routes/*.js'], // Path to the API docs
 };
 
 const swaggerSpec = swaggerJsdoc(swaggerOptions);
@@ -662,7 +495,7 @@ app.listen(PORT, () => {
   ${includeSwagger ? `console.log(\`Swagger docs available at http://localhost:\${PORT}/api-docs\`);` : ""}
 });
 
-${isTS ? "export default app;" : "module.exports = app;"}`
+module.exports = app;`
 }
 
 function generateEnvExample(config) {
@@ -700,12 +533,12 @@ build/
 *.log`
 }
 
-function generateDatabaseConfig(isTS) {
-  return `${isTS ? "import mongoose from 'mongoose';" : "const mongoose = require('mongoose');"}
+function generateDatabaseConfig() {
+  return `const mongoose = require('mongoose');
 
 const connectDB = async () => {
   try {
-    const conn = await mongoose.connect(process.env.MONGODB_URI${isTS ? " as string" : ""});
+    const conn = await mongoose.connect(process.env.MONGODB_URI);
     console.log(\`MongoDB Connected: \${conn.connection.host}\`);
   } catch (error) {
     console.error('Database connection error:', error);
@@ -715,16 +548,21 @@ const connectDB = async () => {
 
 connectDB();
 
-${isTS ? "export default connectDB;" : "module.exports = connectDB;"}`
+module.exports = connectDB;`
 }
 
-function generatePassportConfig(isTS) {
-  return `${isTS ? "import passport from 'passport';\nimport { Strategy as LocalStrategy } from 'passport-local';\nimport { Strategy as JwtStrategy, ExtractJwt } from 'passport-jwt';\nimport bcrypt from 'bcryptjs';\nimport User from '../models/User';" : "const passport = require('passport');\nconst LocalStrategy = require('passport-local').Strategy;\nconst JwtStrategy = require('passport-jwt').Strategy;\nconst ExtractJwt = require('passport-jwt').ExtractJwt;\nconst bcrypt = require('bcryptjs');\nconst User = require('../models/User');"}
+function generatePassportConfig() {
+  return `const passport = require('passport');
+const LocalStrategy = require('passport-local').Strategy;
+const JwtStrategy = require('passport-jwt').Strategy;
+const ExtractJwt = require('passport-jwt').ExtractJwt;
+const bcrypt = require('bcryptjs');
+const User = require('../models/User');
 
 // Local Strategy
 passport.use(new LocalStrategy(
   { usernameField: 'email' },
-  async (email${isTS ? ": string" : ""}, password${isTS ? ": string" : ""}, done${isTS ? ": any" : ""}) => {
+  async (email, password, done) => {
     try {
       const user = await User.findOne({ email });
       if (!user) {
@@ -747,7 +585,7 @@ passport.use(new LocalStrategy(
 passport.use(new JwtStrategy({
   jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
   secretOrKey: process.env.JWT_SECRET
-}, async (payload${isTS ? ": any" : ""}, done${isTS ? ": any" : ""}) => {
+}, async (payload, done) => {
   try {
     const user = await User.findById(payload.id);
     if (user) {
@@ -759,11 +597,11 @@ passport.use(new JwtStrategy({
   }
 }));
 
-passport.serializeUser((user${isTS ? ": any" : ""}, done${isTS ? ": any" : ""}) => {
+passport.serializeUser((user, done) => {
   done(null, user._id);
 });
 
-passport.deserializeUser(async (id${isTS ? ": string" : ""}, done${isTS ? ": any" : ""}) => {
+passport.deserializeUser(async (id, done) => {
   try {
     const user = await User.findById(id);
     done(null, user);
@@ -772,27 +610,14 @@ passport.deserializeUser(async (id${isTS ? ": string" : ""}, done${isTS ? ": any
   }
 });
 
-${isTS ? "export default passport;" : "module.exports = passport;"}`
+module.exports = passport;`
 }
 
-function generateUserModel(isTS) {
-  return `${isTS ? "import mongoose, { Document, Schema } from 'mongoose';\nimport bcrypt from 'bcryptjs';" : "const mongoose = require('mongoose');\nconst bcrypt = require('bcryptjs');"}
+function generateUserModel() {
+  return `const mongoose = require('mongoose');
+const bcrypt = require('bcryptjs');
 
-${
-  isTS
-    ? `interface IUser extends Document {
-  name: string;
-  email: string;
-  password: string;
-  role: string;
-  isActive: boolean;
-  createdAt: Date;
-  updatedAt: Date;
-}`
-    : ""
-}
-
-const userSchema = new ${isTS ? "Schema<IUser>" : "mongoose.Schema"}({
+const userSchema = new mongoose.Schema({
   name: {
     type: String,
     required: [true, 'Name is required'],
@@ -813,7 +638,7 @@ const userSchema = new ${isTS ? "Schema<IUser>" : "mongoose.Schema"}({
   },
   role: {
     type: String,
-    enum: ['user', 'admin'],
+    enum: ['user', 'admin', 'moderator'],
     default: 'user'
   },
   isActive: {
@@ -833,45 +658,46 @@ userSchema.pre('save', async function(next) {
     this.password = await bcrypt.hash(this.password, salt);
     next();
   } catch (error) {
-    next(error${isTS ? " as any" : ""});
+    next(error);
   }
 });
 
 // Compare password method
-userSchema.methods.comparePassword = async function(candidatePassword${isTS ? ": string" : ""}) {
+userSchema.methods.comparePassword = async function(candidatePassword) {
   return bcrypt.compare(candidatePassword, this.password);
 };
 
-const User = mongoose.model${isTS ? "<IUser>" : ""}('User', userSchema);
+const User = mongoose.model('User', userSchema);
 
-${isTS ? "export default User;\nexport { IUser };" : "module.exports = User;"}`
+module.exports = User;`
 }
 
-function generateAuthController(isTS, includeAuth) {
+function generateAuthController(includeAuth) {
   if (!includeAuth) {
-    return `${isTS ? "import { Request, Response } from 'express';" : ""}
-
-const authController = {
+    return `const authController = {
   // Authentication not enabled
-  info: (req${isTS ? ": Request" : ""}, res${isTS ? ": Response" : ""}) => {
+  info: (req, res) => {
     res.json({ message: 'Authentication is not enabled in this project' });
   }
 };
 
-${isTS ? "export default authController;" : "module.exports = authController;"}`
+module.exports = authController;`
   }
 
-  return `${isTS ? "import { Request, Response } from 'express';\nimport jwt from 'jsonwebtoken';\nimport passport from 'passport';\nimport User from '../models/User';\nimport tryGuard from '../utils/tryCatch';" : "const jwt = require('jsonwebtoken');\nconst passport = require('passport');\nconst User = require('../models/User');\nconst tryGuard = require('../utils/tryCatch');"}
+  return `const jwt = require('jsonwebtoken');
+const passport = require('passport');
+const User = require('../models/User');
+const tryGuard = require('../utils/tryCatch');
 
-const generateToken = (userId${isTS ? ": string" : ""}) => {
-  return jwt.sign({ id: userId }, process.env.JWT_SECRET${isTS ? " as string" : ""}, {
+const generateToken = (userId) => {
+  return jwt.sign({ id: userId }, process.env.JWT_SECRET, {
     expiresIn: process.env.JWT_EXPIRES_IN || '7d'
   });
 };
 
 const authController = {
   // Register user
-  register: tryGuard(async (req${isTS ? ": Request" : ""}, res${isTS ? ": Response" : ""}) => {
+  register: tryGuard(async (req, res) => {
     const { name, email, password } = req.body;
 
     // Check if user already exists
@@ -900,8 +726,8 @@ const authController = {
   }),
 
   // Login user
-  login: tryGuard(async (req${isTS ? ": Request" : ""}, res${isTS ? ": Response" : ""}) => {
-    passport.authenticate('local', { session: false }, (err${isTS ? ": any" : ""}, user${isTS ? ": any" : ""}, info${isTS ? ": any" : ""}) => {
+  login: tryGuard(async (req, res) => {
+    passport.authenticate('local', { session: false }, (err, user, info) => {
       if (err) {
         return res.status(500).json({ message: 'Authentication error' });
       }
@@ -926,7 +752,7 @@ const authController = {
   }),
 
   // Get current user
-  getMe: tryGuard(async (req${isTS ? ": Request" : ""}, res${isTS ? ": Response" : ""}) => {
+  getMe: tryGuard(async (req, res) => {
     const user = req.user;
     res.json({
       user: {
@@ -939,23 +765,25 @@ const authController = {
   })
 };
 
-${isTS ? "export default authController;" : "module.exports = authController;"}`
+module.exports = authController;`
 }
 
-function generateUserController(isTS) {
-  return `${isTS ? "import { Request, Response } from 'express';\nimport User from '../models/User';\nimport tryGuard from '../utils/tryCatch';\nimport paginate from '../utils/paginate';" : "const User = require('../models/User');\nconst tryGuard = require('../utils/tryCatch');\nconst paginate = require('../utils/paginate');"}
+function generateUserController() {
+  return `const User = require('../models/User');
+const tryGuard = require('../utils/tryCatch');
+const paginate = require('../utils/paginate');
 
 const userController = {
   // Get all users with pagination
-  getUsers: tryGuard(async (req${isTS ? ": Request" : ""}, res${isTS ? ": Response" : ""}) => {
+  getUsers: tryGuard(async (req, res) => {
     const { page = 1, limit = 10, search = '' } = req.query;
 
     const result = await paginate({
       model: User,
-      page: parseInt(page${isTS ? " as string" : ""}),
-      limit: parseInt(limit${isTS ? " as string" : ""}),
+      page: parseInt(page),
+      limit: parseInt(limit),
       searchFields: ['name', 'email'],
-      searchTerm: search${isTS ? " as string" : ""},
+      searchTerm: search,
       projection: { password: 0 }, // Exclude password
       sort: { createdAt: -1 }
     });
@@ -964,7 +792,7 @@ const userController = {
   }),
 
   // Get user by ID
-  getUserById: tryGuard(async (req${isTS ? ": Request" : ""}, res${isTS ? ": Response" : ""}) => {
+  getUserById: tryGuard(async (req, res) => {
     const { id } = req.params;
     
     const user = await User.findById(id).select('-password');
@@ -976,7 +804,7 @@ const userController = {
   }),
 
   // Update user
-  updateUser: tryGuard(async (req${isTS ? ": Request" : ""}, res${isTS ? ": Response" : ""}) => {
+  updateUser: tryGuard(async (req, res) => {
     const { id } = req.params;
     const { name, email, role, isActive } = req.body;
 
@@ -994,7 +822,7 @@ const userController = {
   }),
 
   // Delete user
-  deleteUser: tryGuard(async (req${isTS ? ": Request" : ""}, res${isTS ? ": Response" : ""}) => {
+  deleteUser: tryGuard(async (req, res) => {
     const { id } = req.params;
 
     const user = await User.findByIdAndDelete(id);
@@ -1006,12 +834,13 @@ const userController = {
   })
 };
 
-${isTS ? "export default userController;" : "module.exports = userController;"}`
+module.exports = userController;`
 }
 
-function generateAuthRoutes(isTS, includeAuth) {
-  return `${isTS ? "import express from 'express';\nimport authController from '../controllers/authController';" : "const express = require('express');\nconst authController = require('../controllers/authController');"}
-${includeAuth ? (isTS ? "import { authenticateJWT } from '../middleware/auth';" : "const { authenticateJWT } = require('../middleware/auth');") : ""}
+function generateAuthRoutes(includeAuth) {
+  return `const express = require('express');
+const authController = require('../controllers/authController');
+${includeAuth ? "const { authenticateJWT } = require('../middleware/auth');" : ""}
 
 const router = express.Router();
 
@@ -1094,11 +923,13 @@ router.get('/me', authenticateJWT, authController.getMe);`
     : `router.get('/info', authController.info);`
 }
 
-${isTS ? "export default router;" : "module.exports = router;"}`
+module.exports = router;`
 }
 
-function generateUserRoutes(isTS) {
-  return `${isTS ? "import express from 'express';\nimport userController from '../controllers/userController';" : "const express = require('express');\nconst userController = require('../controllers/userController');"}
+function generateUserRoutes() {
+  return `const express = require('express');
+const userController = require('../controllers/userController');
+const { authenticateJWT, requireRole, requireAdmin } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -1128,7 +959,7 @@ const router = express.Router();
  *       200:
  *         description: List of users
  */
-router.get('/', userController.getUsers);
+router.get('/', authenticateJWT, requireRole(['admin', 'moderator']), userController.getUsers);
 
 /**
  * @swagger
@@ -1148,7 +979,7 @@ router.get('/', userController.getUsers);
  *       404:
  *         description: User not found
  */
-router.get('/:id', userController.getUserById);
+router.get('/:id', authenticateJWT, userController.getUserById);
 
 /**
  * @swagger
@@ -1183,7 +1014,7 @@ router.get('/:id', userController.getUserById);
  *       404:
  *         description: User not found
  */
-router.put('/:id', userController.updateUser);
+router.put('/:id', authenticateJWT, requireAdmin, userController.updateUser);
 
 /**
  * @swagger
@@ -1203,13 +1034,13 @@ router.put('/:id', userController.updateUser);
  *       404:
  *         description: User not found
  */
-router.delete('/:id', userController.deleteUser);
+router.delete('/:id', authenticateJWT, requireAdmin, userController.deleteUser);
 
-${isTS ? "export default router;" : "module.exports = router;"}`
+module.exports = router;`
 }
 
-function generateIndexRoutes(isTS) {
-  return `${isTS ? "import express from 'express';" : "const express = require('express');"}
+function generateIndexRoutes() {
+  return `const express = require('express');
 
 const router = express.Router();
 
@@ -1223,7 +1054,7 @@ const router = express.Router();
  *       200:
  *         description: API is running
  */
-router.get('/', (req${isTS ? ": express.Request" : ""}, res${isTS ? ": express.Response" : ""}) => {
+router.get('/', (req, res) => {
   res.json({
     message: 'API is running!',
     version: '1.0.0',
@@ -1241,7 +1072,7 @@ router.get('/', (req${isTS ? ": express.Request" : ""}, res${isTS ? ": express.R
  *       200:
  *         description: Service is healthy
  */
-router.get('/health', (req${isTS ? ": express.Request" : ""}, res${isTS ? ": express.Response" : ""}) => {
+router.get('/health', (req, res) => {
   res.json({
     status: 'OK',
     uptime: process.uptime(),
@@ -1249,24 +1080,29 @@ router.get('/health', (req${isTS ? ": express.Request" : ""}, res${isTS ? ": exp
   });
 });
 
-${isTS ? "export default router;" : "module.exports = router;"}`
+module.exports = router;`
 }
 
-function generateAuthMiddleware(isTS, includeAuth) {
+function generateAuthMiddleware(includeAuth) {
   if (!includeAuth) {
     return `const authMiddleware = {
-  authenticateJWT: (req${isTS ? ": any" : ""}, res${isTS ? ": any" : ""}, next${isTS ? ": any" : ""}) => {
+  authenticateJWT: (req, res, next) => {
     res.status(501).json({ message: 'Authentication not enabled' });
+  },
+  requireRole: (roles) => {
+    return (req, res, next) => {
+      res.status(501).json({ message: 'Authentication not enabled' });
+    };
   }
 };
 
-${isTS ? "export const { authenticateJWT } = authMiddleware;" : "module.exports = authMiddleware;"}`
+module.exports = authMiddleware;`
   }
 
-  return `${isTS ? "import passport from 'passport';\nimport { Request, Response, NextFunction } from 'express';" : "const passport = require('passport');"}
+  return `const passport = require('passport');
 
-const authenticateJWT = (req${isTS ? ": Request" : ""}, res${isTS ? ": Response" : ""}, next${isTS ? ": NextFunction" : ""}) => {
-  passport.authenticate('jwt', { session: false }, (err${isTS ? ": any" : ""}, user${isTS ? ": any" : ""}) => {
+const authenticateJWT = (req, res, next) => {
+  passport.authenticate('jwt', { session: false }, (err, user) => {
     if (err) {
       return res.status(500).json({ message: 'Authentication error' });
     }
@@ -1278,32 +1114,39 @@ const authenticateJWT = (req${isTS ? ": Request" : ""}, res${isTS ? ": Response"
   })(req, res, next);
 };
 
-const requireRole = (roles${isTS ? ": string[]" : ""}) => {
-  return (req${isTS ? ": Request" : ""}, res${isTS ? ": Response" : ""}, next${isTS ? ": NextFunction" : ""}) => {
+const requireRole = (roles) => {
+  return (req, res, next) => {
     if (!req.user) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
     
-    if (!roles.includes(req.user.role)) {
-      return res.status(403).json({ message: 'Forbidden' });
+    // Convert single role to array for consistency
+    const allowedRoles = Array.isArray(roles) ? roles : [roles];
+    
+    if (!allowedRoles.includes(req.user.role)) {
+      return res.status(403).json({ 
+        message: 'Forbidden: Insufficient permissions',
+        required: allowedRoles,
+        current: req.user.role
+      });
     }
     
     next();
   };
 };
 
-${isTS ? "export { authenticateJWT, requireRole };" : "module.exports = { authenticateJWT, requireRole };"}`
+const requireAdmin = requireRole(['admin']);
+
+module.exports = { authenticateJWT, requireRole, requireAdmin };`
 }
 
-function generateErrorHandler(isTS) {
-  return `${isTS ? "import { Request, Response, NextFunction } from 'express';" : ""}
-
-const errorHandler = (err${isTS ? ": any" : ""}, req${isTS ? ": Request" : ""}, res${isTS ? ": Response" : ""}, next${isTS ? ": NextFunction" : ""}) => {
+function generateErrorHandler() {
+  return `const errorHandler = (err, req, res, next) => {
   console.error(err.stack);
 
   // Mongoose validation error
   if (err.name === 'ValidationError') {
-    const errors = Object.values(err.errors).map((e${isTS ? ": any" : ""}) => e.message);
+    const errors = Object.values(err.errors).map(e => e.message);
     return res.status(400).json({
       message: 'Validation Error',
       errors
@@ -1338,12 +1181,11 @@ const errorHandler = (err${isTS ? ": any" : ""}, req${isTS ? ": Request" : ""}, 
   });
 };
 
-${isTS ? "export { errorHandler };" : "module.exports = { errorHandler };"}`
+module.exports = { errorHandler };`
 }
 
 function generateReadme(config) {
   const { projectName, description, language, includeAuth, includeSwagger } = config
-  const isTS = language === "typescript"
 
   return `# ${projectName}
 
@@ -1351,7 +1193,7 @@ ${description}
 
 ## Features
 
-- ✅ Express.js server with ${language === "typescript" ? "TypeScript" : "JavaScript"}
+- ✅ Express.js server with JavaScript
 - ✅ MongoDB with Mongoose ODM
 - ✅ MVC Architecture
 - ✅ Environment configuration with dotenv
@@ -1402,23 +1244,6 @@ ${includeSwagger ? "- ✅ API documentation with Swagger" : ""}
    npm run dev
    \`\`\`
 
-${
-  isTS
-    ? `### TypeScript Build
-
-To build the TypeScript project:
-\`\`\`bash
-npm run build
-\`\`\`
-
-To run the built project:
-\`\`\`bash
-npm run start:prod
-\`\`\`
-`
-    : ""
-}
-
 ## API Endpoints
 
 ### General
@@ -1455,28 +1280,27 @@ Once the server is running, you can access the Swagger documentation at:
 \`\`\`
 ${projectName}/
 ├── config/
-│   ├── database.${isTS ? "ts" : "js"}      # Database configuration
-${includeAuth ? `│   └── passport.${isTS ? "ts" : "js"}      # Passport.js configuration` : ""}
+│   └── database.js      # Database configuration
+${includeAuth ? `│   └── passport.js      # Passport.js configuration` : ""}
 ├── controllers/
-│   ├── authController.${isTS ? "ts" : "js"} # Authentication controller
-│   └── userController.${isTS ? "ts" : "js"} # User controller
+│   ├── authController.js # Authentication controller
+│   └── userController.js # User controller
 ├── middleware/
-│   ├── auth.${isTS ? "ts" : "js"}          # Authentication middleware
-│   └── errorHandler.${isTS ? "ts" : "js"}  # Error handling middleware
+│   ├── auth.js          # Authentication middleware
+│   └── errorHandler.js  # Error handling middleware
 ├── models/
-│   └── User.${isTS ? "ts" : "js"}          # User model
+│   └── User.js          # User model
 ├── routes/
-│   ├── auth.${isTS ? "ts" : "js"}          # Authentication routes
-│   ├── users.${isTS ? "ts" : "js"}         # User routes
-│   └── index.${isTS ? "ts" : "js"}         # Main routes
+│   ├── auth.js          # Authentication routes
+│   ├── users.js         # User routes
+│   └── index.js         # Main routes
 ├── utils/
 │   ├── tryCatch.js     # Try-catch wrapper utility
 │   └── paginate.js     # Pagination utility
 ├── .env.example        # Environment variables example
 ├── .gitignore         # Git ignore file
-├── app.${isTS ? "ts" : "js"}              # Main application file
+├── app.js              # Main application file
 ├── package.json       # Dependencies and scripts
-${isTS ? "├── tsconfig.json      # TypeScript configuration" : ""}
 └── README.md          # This file
 \`\`\`
 
